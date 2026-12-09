@@ -11,8 +11,12 @@ test-docs/
 .terraform/
 *.tfstate*
 *.tfvars
+*.tfvars.json
 !*.tfvars.example
 .vercel/
 *.log
 playwright-report/
 test-results/
+
+.vercel
+.env*

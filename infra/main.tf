@@ -68,6 +68,7 @@ resource "aws_security_group" "api" {
 }
 
 resource "aws_vpc_security_group_ingress_rule" "https" {
+  count             = local.use_cloudfront ? 0 : 1
   security_group_id = aws_security_group.load_balancer.id
   ip_protocol       = "tcp"
   from_port         = 443
@@ -101,9 +102,10 @@ resource "aws_vpc_security_group_egress_rule" "api" {
 
 resource "aws_lb" "api" {
   name                       = "samantha-api"
+  internal                   = local.use_cloudfront
   load_balancer_type         = "application"
   security_groups            = [aws_security_group.load_balancer.id]
-  subnets                    = aws_subnet.public[*].id
+  subnets                    = local.use_cloudfront ? aws_subnet.origin[*].id : aws_subnet.public[*].id
   drop_invalid_header_fields = true
 }
 
@@ -122,6 +124,7 @@ resource "aws_lb_target_group" "api" {
 }
 
 resource "aws_lb_listener" "https" {
+  count             = local.use_cloudfront ? 0 : 1
   load_balancer_arn = aws_lb.api.arn
   port              = 443
   protocol          = "HTTPS"
@@ -140,7 +143,7 @@ resource "aws_lb_listener" "https" {
 }
 
 resource "aws_route53_record" "api" {
-  count   = var.dns_zone_id == "" ? 0 : 1
+  count   = local.use_cloudfront || var.dns_zone_id == "" ? 0 : 1
   zone_id = var.dns_zone_id
   name    = var.api_domain
   type    = "A"
@@ -237,7 +240,7 @@ resource "aws_ecs_service" "api" {
   }
 
   depends_on = [
-    aws_lb_listener.https, aws_iam_role_policy_attachment.execution, aws_iam_role_policy.api_secrets,
+    aws_lb_listener.https, aws_lb_listener.cloudfront, aws_iam_role_policy_attachment.execution, aws_iam_role_policy.api_secrets,
     aws_iam_role_policy.api_documents, aws_s3_bucket_policy.documents,
     aws_s3_bucket_versioning.documents, aws_s3_bucket_server_side_encryption_configuration.documents,
   ]
@@ -247,9 +250,9 @@ resource "aws_ecs_service" "api" {
 }
 
 output "api_url" {
-  value = "https://${var.api_domain}"
+  value = "https://${local.use_cloudfront ? one(aws_cloudfront_distribution.api[*].domain_name) : var.api_domain}"
 }
 
 output "api_dns_target" {
-  value = aws_lb.api.dns_name
+  value = local.use_cloudfront ? null : aws_lb.api.dns_name
 }

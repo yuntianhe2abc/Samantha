@@ -4,7 +4,8 @@ variable "aws_region" {
 }
 
 variable "api_domain" {
-  type = string
+  type    = string
+  default = ""
 }
 
 variable "dns_zone_id" {

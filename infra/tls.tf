@@ -1,5 +1,6 @@
 locals {
-  managed_certificate = var.certificate_arn == "" && var.dns_zone_id != ""
+  use_cloudfront      = var.api_domain == ""
+  managed_certificate = !local.use_cloudfront && var.certificate_arn == "" && var.dns_zone_id != ""
 }
 
 resource "aws_acm_certificate" "api" {
