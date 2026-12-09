@@ -188,12 +188,12 @@ function patientIdentity(extraction: Extraction | undefined) {
   return { name, dob, invalidDob };
 }
 
-type ContactCheck = 'match' | 'different' | 'missing' | 'unavailable';
+type ContactCheck = 'match' | 'different' | 'unavailable';
 
 function checkContact(document: string[] | undefined, directory: string[]): ContactCheck {
   if (!document?.length) return 'unavailable';
   const values = directory.filter(Boolean);
-  if (!values.length) return 'missing';
+  if (!values.length) return 'unavailable';
   return values.some(value => document.includes(value)) ? 'match' : 'different';
 }
 
@@ -268,11 +268,8 @@ export function suggestPatients(extraction: Extraction | undefined, patients: Pa
     else if (patient.dob && !dobMatches) reasons.push('Date of birth differs from the document.');
     if (nameMatches && dobMatches && sameIdentityCount > 1) reasons.push('More than one patient has this name and date of birth.');
     if (email === 'different') reasons.push('Email differs from the document.');
-    if (email === 'missing') reasons.push('Email is missing in the directory.');
     if (phone === 'different') reasons.push('Phone number differs from the document.');
-    if (phone === 'missing') reasons.push('Phone number is missing in the directory.');
     if (address === 'different') reasons.push('Address differs from the document.');
-    if (address === 'missing') reasons.push('Address is missing in the directory.');
     if (!reasons.length) return [];
     return [{ patientId: patient.id, reasons, score: Number(nameMatches) * 4 + Number(similarName) * 2 + Number(dobMatches) * 4 + contactMatches * 3 + Number(address === 'match') * 2 }];
   }).sort((first, second) => second.score - first.score).map(({ patientId, reasons }) => ({ patientId, reasons }));

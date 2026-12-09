@@ -140,7 +140,11 @@ test('patient suggestions explain conflicts without turning a partial match into
     patientName: 'Harper Bennett', dob: '1978-04-22', gpName: demoDoctors[0].name,
     reportDate: null, subject: null, source: null, notes: null, category: null, multipleDocuments: false,
   };
-  const contact = { emails: [normalizePatientEmail(' EXAMPLE@clinic.test ')], phones: [normalizePatientPhone('+61 411 123 456')] };
+  const contact = {
+    emails: [normalizePatientEmail(' EXAMPLE@clinic.test ')],
+    phones: [normalizePatientPhone('+61 411 123 456')],
+    addresses: [normalizePatientAddress('42 Example Street')],
+  };
   const patients: Patient[] = [
     { id: 'different-dob', name: 'Harper Bennett', dob: '1993-11-07', email: 'example@clinic.test' },
     { id: 'different-email', name: 'Harper Bennett', dob: '1978-04-22', email: 'other@clinic.test', mobileNumber: '0411 123 456' },
@@ -155,7 +159,10 @@ test('patient suggestions explain conflicts without turning a partial match into
   assert.deepEqual([...candidates.keys()], ['different-email', 'different-dob', 'typo', 'missing-dob']);
   assert(candidates.get('different-email')?.includes('Email differs from the document.'));
   assert(candidates.get('different-dob')?.includes('Date of birth differs from the document.'));
-  assert(candidates.get('typo')?.includes('Name differs from the document.'));
+  assert.deepEqual(candidates.get('typo'), ['Name differs from the document.']);
+  const exactWithoutContact = { ...patients[2], name: extraction.patientName! };
+  assert.equal(matches(extraction, [exactWithoutContact], [], contact).patientId, exactWithoutContact.id);
+  assert.deepEqual(suggestPatients(extraction, [exactWithoutContact], contact), []);
   assert(candidates.get('missing-dob')?.includes('Date of birth is missing in the directory.'));
   assert.deepEqual(suggestPatients({ ...extraction, multipleDocuments: true }, patients, contact), []);
   assert.equal(matches(extraction, [{ ...patients[1], email: 'example@clinic.test', mobileNumber: '0411 123 457' }], [], contact).patientId, '');
