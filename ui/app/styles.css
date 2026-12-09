@@ -29,8 +29,8 @@ h1 { font-size: clamp(25px, 2vw, 34px); letter-spacing: -.036em; font-weight: 69
 h2 { font-size: 15px; font-weight: 670; letter-spacing: -.012em; }
 h3 { font-size: 13px; font-weight: 680; }
 
-.shell { min-height: 100dvh; display: grid; grid-template-columns: 204px minmax(0, 1fr); }
-.sidebar { position: sticky; top: 0; height: 100dvh; background: #fff; border-right: 1px solid var(--line); display: flex; flex-direction: column; padding: 25px 14px 17px; }
+.shell { min-height: 100dvh; display: grid; grid-template-columns: 54px minmax(0, 1fr); }
+.sidebar { position: sticky; top: 0; z-index: 3; height: 100dvh; background: #fff; border-right: 1px solid var(--line); display: flex; flex-direction: column; padding: 25px 7px 17px; }
 .brand { display: flex; align-items: center; gap: 11px; margin: 0 7px; }
 .brand-mark { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 11px; background: linear-gradient(155deg, #1b786e, var(--teal-dark)); box-shadow: 0 3px 8px #0d514a2e; color: white; flex: 0 0 auto; }
 .brand strong, .brand span, .operator strong, .operator small { display: block; }
@@ -226,18 +226,25 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
   .page-heading, .overview, .feedback { flex-shrink: 0; }
   .workbench { flex: 1; min-height: 0; }
 }
+@media (min-width: 768px) and (hover: hover) {
+  .sidebar { width: 54px; overflow: hidden; }
+  .sidebar .brand { margin-inline: 0; }
+  .sidebar .operator { padding-inline: 3px; }
+  .sidebar:not(:is(:hover, :has(:focus-visible))) :is(.brand > div:last-child, .nav span, .nav small, .operator > div, .signout) { display: none; }
+  .sidebar:is(:hover, :has(:focus-visible)) { width: 208px; box-shadow: 10px 10px 32px #193c3a22; }
+}
 @media (max-width: 1190px) {
-  .shell { grid-template-columns: 196px minmax(0, 1fr); }
-  .sidebar { padding-inline: 10px; }
   .content { padding-inline: 13px; }
   .workbench { grid-template-columns: minmax(213px, 1.12fr) minmax(208px, 1.25fr) minmax(246px, 1fr); gap: 9px; }
 }
 @media (max-width: 940px) {
+  .page-heading { flex-wrap: wrap; }
+}
+@media (max-width: 767px), (hover: none) {
   .shell { grid-template-columns: minmax(0,1fr); }
   .sidebar { display: none; }
-  .sidebar.open { display: flex; position: fixed; z-index: 3; width: min(240px, calc(100vw - 20px)); height: calc(100dvh - 64px); top: 64px; left: 0; box-shadow: 10px 10px 32px #193c3a22; }
+  .sidebar.open { display: flex; position: fixed; width: min(240px, calc(100vw - 20px)); height: calc(100dvh - 64px); top: 64px; left: 0; padding-inline: 14px; box-shadow: 10px 10px 32px #193c3a22; }
   .mobile-menu { display: inline-grid !important; }
-  .page-heading { flex-wrap: wrap; }
 }
 @media (max-width: 720px) {
   .content { padding: 12px; }

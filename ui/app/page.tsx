@@ -58,6 +58,8 @@ export default function Home() {
   const [error, setError] = useState('');
   const [connectionError, setConnectionError] = useState('');
   const [menu, setMenu] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const navigation = useRef<HTMLElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const modal = useRef<HTMLDialogElement>(null);
   const lastWorkspaceRefresh = useRef(0);
@@ -131,6 +133,12 @@ export default function Home() {
     if (dialog && modal.current && !modal.current.open) modal.current.showModal();
   }, [dialog]);
 
+  useEffect(() => {
+    if (menu && menuButton.current?.getClientRects().length) {
+      navigation.current?.querySelector<HTMLButtonElement>('[aria-current="page"]')?.focus();
+    }
+  }, [menu]);
+
   const action = async (work: () => Promise<void>) => {
     if (busy) return;
     setBusy(true);
@@ -189,6 +197,7 @@ export default function Home() {
   };
   const go = (next: View) => {
     setView(next); setSelected([]); setActive(''); setSourceFocus(undefined); setFilter(''); setMenu(false);
+    if (menu) menuButton.current?.focus();
   };
   const autoBulkImport = () => action(async () => {
     const receipts = await mutate<unknown[]>('/documents/auto-bulk-import');
@@ -271,16 +280,21 @@ export default function Home() {
   };
 
   return <div className="shell">
-    <aside className={'sidebar' + (menu ? ' open' : '')}>
+    <aside className={'sidebar' + (menu ? ' open' : '')} onKeyDown={event => {
+      if (event.key === 'Escape' && menu) {
+        setMenu(false);
+        menuButton.current?.focus();
+      }
+    }}>
       <Brand />
-      <nav aria-label="Workspace">
+      <nav ref={navigation} id="workspace-navigation" aria-label="Workspace">
         {views.map(({ id, label, icon: Icon }) => <button key={id} className={id === view ? 'nav active' : 'nav'}
-          aria-current={id === view ? 'page' : undefined} type="button" onClick={() => go(id)}>
+          aria-label={label} aria-current={id === view ? 'page' : undefined} type="button" onClick={() => go(id)}>
           <Icon size={18} /><span>{label}</span>{counts[id] > 0 && <small>{counts[id]}</small>}
         </button>)}
       </nav>
       <div className="sidebar-footer">
-        <button className="nav" type="button" onClick={() => { setMenu(false); setDialog('help'); }}><CircleHelp size={18} /><span>Workspace help</span></button>
+        <button className="nav" type="button" aria-label="Workspace help" onClick={() => { setMenu(false); setDialog('help'); }}><CircleHelp size={18} /><span>Workspace help</span></button>
         <div className="operator">
           <span className="avatar">{email ? email.slice(0, 2).toUpperCase() : 'RE'}</span>
           <div><strong>{email || 'Reception desk'}</strong><small>{auth ? 'Signed in' : 'Local workspace'}</small></div>
@@ -292,7 +306,7 @@ export default function Home() {
       <div className="content">
         <header className="page-heading">
           <div className="page-heading-title">
-            <button type="button" className="icon-button mobile-menu" aria-label="Toggle workspace menu" aria-expanded={menu} onClick={() => setMenu(!menu)}><Menu size={22} /></button>
+            <button ref={menuButton} type="button" className="icon-button mobile-menu" aria-label="Toggle workspace menu" aria-expanded={menu} aria-controls="workspace-navigation" onClick={() => setMenu(!menu)}><Menu size={22} /></button>
             <div><h1>{current.title}</h1><p>{current.sub}</p></div>
           </div>
           <div className="heading-actions">

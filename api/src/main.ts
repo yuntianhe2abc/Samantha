@@ -176,7 +176,7 @@ async function bootstrap() {
   app.enableCors({ origin: origins, methods: ['GET', 'POST', 'PATCH'], allowedHeaders: ['Content-Type', 'Authorization'] });
   app.enableShutdownHooks();
   await app.listen(Number(process.env.PORT ?? 4000), process.env.SAMANTHA_BIND_HOST ?? '127.0.0.1');
-  if (extractionDebugEnabled()) Logger.log('Local logging is enabled for the eight filing fields and source highlight results.', 'Extraction');
+  if (extractionDebugEnabled()) Logger.log('Logging is enabled for the eight filing fields and source highlight results.', 'Extraction');
 }
 
 void bootstrap();

@@ -24,7 +24,7 @@ npm run dev:ui
 
 Open [Samantha](http://localhost:3000). The API health check is [GET /health](http://localhost:4000/health). Local PostgreSQL tables use PGlite in `api/.samantha/postgres`. Original files are kept separately under `api/.samantha`, keyed by document UUID. Set `SAMANTHA_DATA_DIR` to use a separate directory. Existing local workspaces are imported from their legacy JSON snapshot on first database startup.
 
-Set `SAMANTHA_EXTRACTION_DEBUG=true` in `api/.env` to print one summary of the eight filing fields per completed extraction. Clicking **Report date** or **Contact of source** logs only that field's location result and any matching snippet. Restart the backend after changing the flag. The application disables it in production and when the API binds outside loopback.
+Set `SAMANTHA_EXTRACTION_DEBUG=true` in `api/.env` to print one summary of the eight filing fields per completed extraction. Clicking **Report date** or **Contact of source** logs only that field's location result and any matching snippet. Restart the backend after changing the flag. The same flag controls these logs in ECS.
 
 ## Document workflow
 
@@ -131,7 +131,7 @@ Use the Sydney region (`ap-southeast-2`) for AWS and the Supabase project. Prepa
 
    Under **GitHub → Repository Settings → Environments**, create `aws-demo`. Set the environment variable `AWS_DEPLOY_ROLE_ARN` to that output and set `AWS_REGION` if you chose a different region. Run **Deploy Samantha API** with **Publish the first image** enabled. Copy the ECR image URI from the action summary to `image_uri` in `deployment.tfvars`.
 5. **Apply and verify**. Run `terraform apply -var-file=deployment.tfvars` from `infra`. Terraform creates the ECS service, HTTPS endpoint, CloudWatch log group and private versioned S3 bucket. Use `terraform output -raw api_url` to check `/health`. Deploy the Vercel frontend and sign in with the staff account. Upload a synthetic file to verify extraction, preview and filing.
-6. **Subsequent releases**. Run **Deploy Samantha API** with **Publish the first image** unchecked. To apply changes to ECS task settings such as CORS, run Terraform and update the service to the newly registered task definition. The deployment runs a single replica, using stop-before-start deployments to prevent simultaneous workers.
+6. **Subsequent releases**. Run **Deploy Samantha API** with **Publish the first image** unchecked. Keep the extraction debug option enabled for the de-identified demo to send the same extraction and highlight logs as local development to `/ecs/samantha-api` in CloudWatch. Turn it off for live patient data. To apply changes to other ECS task settings such as CORS, run Terraform and update the service to the newly registered task definition. The deployment runs a single replica, using stop-before-start deployments to prevent simultaneous workers.
 
 ### Connect the local NestJS API to Supabase
 

@@ -8,7 +8,7 @@ import { PGlite } from '@electric-sql/pglite';
 import { createClient } from '@supabase/supabase-js';
 import { DeleteObjectCommand, GetObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { importAssessment } from '../src/assessment';
-import { contactEvidenceFromOcr, evidenceFromOcr, identityTextLocation } from '../src/evidence';
+import { contactEvidenceFromOcr, evidenceFromOcr, identityTextLocation, reportDateOnlyMatchesProcedure } from '../src/evidence';
 import type { Document, Patient } from '../src/domain';
 import { createS3Storage } from '../src/s3-storage';
 import { inboxes, matchedPatientIdentifiers, matches, missingReportMetadata, normalizePatientAddress, normalizePatientEmail, normalizePatientPhone, routing,
@@ -102,6 +102,10 @@ test('filing highlights include source and report-date labels and reject duplica
   assert.equal(source?.quote, 'Sender: Sample Radiology');
   const firstPage = { ...page, pageNumber: 1, words: words.slice(2, 3) };
   assert.equal(evidenceFromOcr([firstPage, page], 'reportDate', '1981-04-23'), null);
+  const procedure = 'Gastroscopy report\nDate of procedure: 9 January 2025';
+  assert.equal(reportDateOnlyMatchesProcedure(procedure, '2025-01-09'), true);
+  assert.equal(reportDateOnlyMatchesProcedure(procedure + '\nDate of report: 09/01/2025', '2025-01-09'), false);
+  assert.equal(reportDateOnlyMatchesProcedure(procedure + '\nReport issued: 10 January 2025', '2025-01-10'), false);
 });
 
 test('S3 originals use the private document prefix and cannot overwrite an existing object', async context => {

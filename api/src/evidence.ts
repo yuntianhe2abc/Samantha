@@ -109,6 +109,18 @@ export function evidenceValues(field: EvidenceField, value: string) {
   return variants.map(token);
 }
 
+export function reportDateOnlyMatchesProcedure(text: string, value: string) {
+  const variants = evidenceValues('reportDate', value).map(words => words.join('[\\s./-]+'));
+  const dates = new RegExp('\\b(?:' + [...new Set(variants)].join('|') + ')\\b', 'gi');
+  let procedureDate = false;
+  for (const match of text.matchAll(dates)) {
+    const prefix = text.slice(Math.max(0, match.index - 85), match.index);
+    if (/\b(?:date\s+of\s+(?:report|issue)|report\s+(?:date|issued)|date\s+(?:reported|issued)|issued\s+on)\s*[:.-]?\s*$/i.test(prefix)) return false;
+    if (/\b(?:date\s+of\s+(?:procedure|examination|service)|(?:procedure|examination|exam|service)\s+date)\s*[:.-]?\s*$/i.test(prefix)) procedureDate = true;
+  }
+  return procedureDate;
+}
+
 export function evidenceFromOcr(pages: OcrPage[], field: EvidenceField, value: string, hint?: number, sourceQuotes: string[] = []): FieldEvidence | null {
   const variants = evidenceValues(field, value);
   const quotes = sourceQuotes.map(token).filter(words => words.length && words.length <= 14).slice(0, 4);

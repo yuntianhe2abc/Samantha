@@ -6,6 +6,10 @@ on:
         description: Publish the first image before creating the ECS service
         type: boolean
         default: false
+      extraction_debug:
+        description: Enable the existing extraction and highlight logs for de-identified demos
+        type: boolean
+        default: true
 permissions:
   contents: read
   id-token: write
@@ -46,6 +50,7 @@ jobs:
           task-definition: task-definition.json
           container-name: api
           image: ${{ steps.image.outputs.uri }}
+          environment-variables: SAMANTHA_EXTRACTION_DEBUG=${{ inputs.extraction_debug }}
       - uses: aws-actions/amazon-ecs-deploy-task-definition@v2
         if: ${{ !inputs.publish_only }}
         with:

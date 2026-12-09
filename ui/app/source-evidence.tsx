@@ -63,7 +63,7 @@ const legacyLabels = {
 const labelsFor = (identity: IdentityValue) => legacyLabels[identity.field === 'name' ? identity.group : identity.field];
 const dateLabels = [
   ...['date of report', 'report date', 'date reported', 'issued on', 'date issued', 'report issued'].map(text => ({ text, kind: 'report' as const })),
-  ...['date of birth', 'birth date', 'dob', 'service date', 'date of service', 'exam date', 'examination date', 'collection date',
+  ...['date of birth', 'birth date', 'dob', 'service date', 'date of service', 'date of procedure', 'procedure date', 'date of examination', 'exam date', 'examination date', 'collection date',
     'date collected', 'printed date', 'date printed', 'date sent', 'fax date'].map(text => ({ text, kind: 'other' as const })),
   { text: 'date', kind: 'date' as const },
 ].map(label => ({ ...label, tokens: words(label.text) }));
