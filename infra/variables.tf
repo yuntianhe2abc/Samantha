@@ -46,8 +46,9 @@ variable "enable_azure_ocr" {
 }
 
 variable "github_repository" {
-  type    = string
-  default = "yuntianhe2abc/Samantha"
+  description = "GitHub repository as represented in the OIDC subject, with immutable IDs when enabled."
+  type        = string
+  default     = "yuntianhe2abc@130512986/Samantha@1488419117"
 }
 
 variable "github_oidc_provider_arn" {
