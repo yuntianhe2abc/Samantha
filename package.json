@@ -1,0 +1,13 @@
+{
+  "name": "samantha-assessment",
+  "private": true,
+  "workspaces": ["api", "ui"],
+  "engines": { "node": ">=20.18" },
+  "scripts": {
+    "dev:api": "npm run dev -w api",
+    "dev:ui": "npm run dev -w ui",
+    "check": "npm run check --workspaces",
+    "build": "npm run build --workspaces",
+    "test": "npm run test -w api"
+  }
+}

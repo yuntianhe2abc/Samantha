@@ -1,0 +1,55 @@
+name: Deploy Samantha API
+on:
+  workflow_dispatch:
+    inputs:
+      publish_only:
+        description: Publish the first image before creating the ECS service
+        type: boolean
+        default: false
+permissions:
+  contents: read
+  id-token: write
+concurrency:
+  group: samantha-aws-demo
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: aws-demo
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION || 'ap-southeast-2' }}
+      - uses: aws-actions/amazon-ecr-login@v2
+        id: ecr
+      - id: image
+        env:
+          REGISTRY: ${{ steps.ecr.outputs.registry }}
+        run: |
+          image="$REGISTRY/samantha-api:$GITHUB_SHA"
+          if ! aws ecr describe-images --repository-name samantha-api --image-ids "imageTag=$GITHUB_SHA" >/dev/null 2>&1; then
+            docker build -f api/Dockerfile -t "$image" .
+            docker push "$image"
+          fi
+          echo "uri=$image" >> "$GITHUB_OUTPUT"
+          printf '### Samantha API image\n\n`%s`\n' "$image" >> "$GITHUB_STEP_SUMMARY"
+      - if: ${{ !inputs.publish_only }}
+        run: |
+          task=$(aws ecs describe-services --cluster samantha --services samantha-api --query 'services[0].taskDefinition' --output text)
+          aws ecs describe-task-definition --task-definition "$task" --query taskDefinition > task-definition.json
+      - uses: aws-actions/amazon-ecs-render-task-definition@v1
+        if: ${{ !inputs.publish_only }}
+        id: render
+        with:
+          task-definition: task-definition.json
+          container-name: api
+          image: ${{ steps.image.outputs.uri }}
+      - uses: aws-actions/amazon-ecs-deploy-task-definition@v2
+        if: ${{ !inputs.publish_only }}
+        with:
+          task-definition: ${{ steps.render.outputs.task-definition }}
+          cluster: samantha
+          service: samantha-api
+          wait-for-service-stability: true
