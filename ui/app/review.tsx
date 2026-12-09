@@ -316,7 +316,7 @@ export function Review({ item, workspace, busy, approve, retry, focus, focusFiel
             action={workspace.patients.length > 5 && <button type="button" className="patient-search" title="Search patient directory"
                 aria-label="Search patient directory" aria-expanded={showPatientSearch}
                 onClick={() => { setShowPatientSearch(!showPatientSearch); setPatientSearch(''); }}><Search size={15} /></button>}
-            hint={selectedPatient ? identifierSummary(identifiers) : extracted?.patientName ? 'From document: ' + extracted.patientName : undefined}>
+            hint={!selectedPatient && extracted?.patientName ? 'From document: ' + extracted.patientName : undefined}>
             <select required value={fields.patientId} onChange={event => selectPatient(event.target.value)}>
               <option value="">Select patient</option>
               {options.map(patient => <option key={patient.id} value={patient.id} disabled={!patient.dob && !(accepted && patient.id === fields.patientId)}>{patient.name} · {patient.dob ? formatDate(patient.dob) : 'DOB unavailable'}</option>)}
