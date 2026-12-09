@@ -8,6 +8,12 @@ export const auth = !localDemo && process.env.NEXT_PUBLIC_SUPABASE_URL && publis
 
 const base = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000').replace(/\/$/, '');
 
+export class ApiError extends Error {
+  constructor(message: string, readonly status: number) {
+    super(message);
+  }
+}
+
 export async function request(path: string, token: string, options: RequestInit = {}) {
   const headers = new Headers(options.headers);
   if (token) headers.set('Authorization', 'Bearer ' + token);
@@ -15,7 +21,7 @@ export async function request(path: string, token: string, options: RequestInit 
   const response = await fetch(base + '/api' + path, { ...options, headers, cache: 'no-store' });
   if (!response.ok) {
     const error = await response.json().catch(() => ({}));
-    throw new Error(typeof error.message === 'string' ? error.message : 'Request failed (' + response.status + ').');
+    throw new ApiError(typeof error.message === 'string' ? error.message : 'Request failed (' + response.status + ').', response.status);
   }
   return response;
 }

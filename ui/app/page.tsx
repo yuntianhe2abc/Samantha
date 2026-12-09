@@ -5,7 +5,7 @@ import {
   Archive, ArrowDownToLine, CircleHelp, FileStack,
   FolderOpen, GitMerge, Inbox, Menu, Plus, Search, Trash2, UploadCloud, X,
 } from 'lucide-react';
-import { auth, json, type DirectoryDraft, type DirectorySelection, type Doc, type Filing, type Folder, type Workspace } from './api';
+import { ApiError, auth, json, type DirectoryDraft, type DirectorySelection, type Doc, type Filing, type Folder, type Workspace } from './api';
 import { DocumentPreview, Review } from './review';
 import { DocumentTable } from './document-table';
 import type { HighlightField, HighlightFocus } from './source-evidence';
@@ -28,6 +28,7 @@ function queuePriority(doc: Doc) {
 }
 
 const errorMessage = (error: unknown) => error instanceof Error ? error.message : 'The request could not be completed.';
+const inExtraction = (doc: Doc) => doc.status === 'queued' || doc.status === 'processing';
 
 function Brand() {
   return <div className="brand"><div className="brand-mark"><FileStack size={21} strokeWidth={1.9} /></div>
@@ -59,6 +60,7 @@ export default function Home() {
   const [menu, setMenu] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
   const modal = useRef<HTMLDialogElement>(null);
+  const lastWorkspaceRefresh = useRef(0);
 
   useEffect(() => {
     if (!auth) return;
@@ -68,6 +70,7 @@ export default function Home() {
       setToken(session?.access_token ?? '');
       setSignedIn(Boolean(session));
       if (!session) {
+        lastWorkspaceRefresh.current = 0;
         setWorkspace(undefined);
         setDocuments([]);
         setDirectoryDrafts({});
@@ -83,34 +86,45 @@ export default function Home() {
       json<Doc[]>('/documents', access, { signal }),
     ]);
     if (!signal?.aborted) {
+      lastWorkspaceRefresh.current = Date.now();
       setWorkspace(data);
       setDocuments(list);
       setConnectionError('');
     }
+    return list;
   }, []);
 
   useEffect(() => {
     if (!signedIn || token === null || busy) return;
-    let pending = false;
     const abort = new AbortController();
-    async function poll() {
-      if (pending) return;
-      pending = true;
+    let timer: number | undefined;
+    async function poll(access: string) {
+      let delay = 8000;
       try {
-        await refresh(token!, abort.signal);
+        const needsWorkspace = Date.now() - lastWorkspaceRefresh.current >= 60_000;
+        const list = needsWorkspace
+          ? await refresh(access, abort.signal)
+          : await json<Doc[]>('/documents', access, { signal: abort.signal });
+        if (abort.signal.aborted) return;
+        if (!needsWorkspace) {
+          setDocuments(list);
+          setConnectionError('');
+        }
+        delay = list.some(inExtraction) ? 2400 : 15_000;
       } catch (failure) {
-        if (!abort.signal.aborted) {
+        if (abort.signal.aborted) return;
+        setConnectionError(errorMessage(failure));
+        if (failure instanceof ApiError && (failure.status === 401 || failure.status === 403)) {
+          lastWorkspaceRefresh.current = 0;
           setWorkspace(undefined);
           setDocuments([]);
-          setConnectionError(errorMessage(failure));
+          return;
         }
-      } finally {
-        pending = false;
       }
+      timer = window.setTimeout(() => void poll(access), delay);
     }
-    void poll();
-    const timer = window.setInterval(poll, 2400);
-    return () => { abort.abort(); window.clearInterval(timer); };
+    void poll(token);
+    return () => { abort.abort(); window.clearTimeout(timer); };
   }, [signedIn, token, busy, refresh]);
 
   useEffect(() => {
@@ -132,7 +146,7 @@ export default function Home() {
   const current = views.find(item => item.id === view)!;
   const counts = useMemo(() => Object.fromEntries(views.map(group =>
     [group.id, documents.filter(doc => belongs(doc, group.id)).length])), [documents]);
-  const queued = documents.filter(doc => doc.status === 'queued' || doc.status === 'processing').length;
+  const queued = documents.filter(inExtraction).length;
   const verified = documents.filter(doc => doc.verified).length;
   const needsReview = documents.filter(requiresReview).length;
   const visible = documents.filter(doc => belongs(doc, view) && [
