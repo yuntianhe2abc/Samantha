@@ -2,6 +2,8 @@
 
 Care GP Stage 3 practical assessment. This MVP gives GP receptionists a queue for incoming documents, extracts filing metadata and imports reviewed documents into the Samantha workspace.
 
+**Live demo** · [Open Samantha on Vercel](https://samantha-yuntianhe2abc.vercel.app/)
+
 ## Run locally
 
 Use Node.js 22 (recommended) and npm. Run the commands from the repository root.
